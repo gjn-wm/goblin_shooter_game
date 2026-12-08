@@ -312,16 +312,53 @@
       </div>
     </div>
 
-    <!-- Bottom-Right Ammo & Audio Mute -->
-    <div class="fixed bottom-12 right-3 flex items-end gap-2">
+    <!-- Floating 3D-Projected Damage Numbers Layer -->
+    <div id="damage-numbers-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+    <!-- Kill Streak / Combo Multiplier Pill -->
+    <div id="hud-combo" class="fixed top-28 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-rose-600/85 border border-rose-300/50 text-white text-xs font-extrabold tracking-wider shadow-lg opacity-0 transition-opacity duration-200">
+      STREAK x2
+    </div>
+
+    <!-- Bottom-Right Weapon Switcher, Ammo & Audio Mute -->
+    <div id="desktop-weapon-hud" class="fixed bottom-12 right-3 flex items-end gap-2">
+      <button id="btn-toggle-touch" class="pointer-events-auto glass-panel rounded-xl px-2.5 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800/90 transition" title="Toggle Mobile Touch Controls">Touch: Auto</button>
       <button id="btn-mute-sfx" class="pointer-events-auto glass-panel rounded-xl px-3 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800/90 transition" title="Toggle Sound Effects">SFX: ON</button>
-      <div class="glass-panel rounded-2xl px-4 py-2.5 text-right min-w-[130px]">
+      <div class="glass-panel rounded-2xl px-4 py-2.5 text-right min-w-[155px]">
+        <div class="flex items-center justify-end gap-1.5 mb-1">
+          <span id="wpn-slot-1" class="px-1.5 py-0.5 rounded bg-sky-500/35 text-sky-200 text-[9px] font-bold">1 RIFLE</span>
+          <span id="wpn-slot-2" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold">2 CARBINE</span>
+        </div>
         <div id="hud-weapon-status" class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">Marksman Rifle</div>
         <div class="flex items-baseline justify-end gap-1 mt-0.5">
           <span id="hud-ammo" class="text-2xl font-bold font-mono text-white leading-none">12</span>
-          <span class="text-xs text-slate-400 font-mono">/ 12</span>
+          <span id="hud-max-ammo" class="text-xs text-slate-400 font-mono">/ 12</span>
         </div>
-        <div class="text-[10px] text-slate-400 mt-0.5">[R] Reload &bull; [RMB] Scope</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">[1/2] Gun &bull; [R] Reload &bull; [RMB] Scope</div>
+      </div>
+    </div>
+
+    <!-- Auto-Detected Mobile Multi-Touch FPS Controls -->
+    <div id="mobile-touch-controls" class="hidden fixed inset-0 z-25 pointer-events-none select-none">
+      <!-- Right-side invisible touch-look surface -->
+      <div id="touch-look-zone" class="pointer-events-auto fixed top-16 right-0 bottom-0 left-[42%] touch-none"></div>
+
+      <!-- Left Virtual Analog Thumbstick -->
+      <div id="touch-joy-base" class="pointer-events-auto fixed bottom-6 left-5 w-32 h-32 rounded-full bg-slate-900/55 border-2 border-sky-400/45 backdrop-blur-sm flex items-center justify-center touch-none shadow-xl">
+        <div id="touch-joy-knob" class="w-12 h-12 rounded-full bg-sky-400/80 border-2 border-white/80 shadow-lg transition-transform duration-75"></div>
+      </div>
+
+      <!-- Right Ergonomic FPS Action Cluster -->
+      <div class="fixed bottom-6 right-5 flex flex-col items-end gap-2.5 pointer-events-none">
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+          <button id="touch-btn-switch" class="w-12 h-12 rounded-full glass-panel border border-sky-400/40 text-[10px] font-bold text-sky-200 active:scale-95 touch-none">GUN</button>
+          <button id="touch-btn-reload" class="w-12 h-12 rounded-full glass-panel border border-amber-400/40 text-[10px] font-bold text-amber-200 active:scale-95 touch-none">RLD</button>
+          <button id="touch-btn-jump" class="w-12 h-12 rounded-full glass-panel border border-emerald-400/40 text-[10px] font-bold text-emerald-200 active:scale-95 touch-none">JUMP</button>
+        </div>
+        <div class="flex items-center gap-3 pointer-events-auto">
+          <button id="touch-btn-scope" class="w-16 h-16 rounded-full glass-panel border-2 border-sky-400/60 text-xs font-extrabold text-sky-200 active:scale-95 touch-none shadow-lg">SCOPE</button>
+          <button id="touch-btn-fire" class="w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 to-orange-600 border-2 border-white/75 text-xs font-extrabold text-white active:scale-95 touch-none shadow-xl shadow-rose-950/60">FIRE</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3393,69 +3430,192 @@
         }
       }
 
-      // High-Performance Articulated GOBLIN Enemy Builder (Matches Uploaded Goblin Reference)
+      // High-Performance REALISTIC SCULPTED GOBLIN Builder (Procedural Organic PBR Skin + Leather + Articulated Rig)
+      function makeGoblinSkinTexture() {
+        const cv = document.createElement('canvas');
+        cv.width = 256;
+        cv.height = 256;
+        const ctx = cv.getContext('2d');
+        const tr = mulberry32(77319);
+        ctx.fillStyle = '#84ba35';
+        ctx.fillRect(0, 0, 256, 256);
+        // Organic skin mottling, subtle muscle shadow, warm lime highlights
+        for (let i = 0; i < 320; i++) {
+          const x = tr() * 256, y = tr() * 256, r = 4 + tr() * 18;
+          ctx.fillStyle = tr() > 0.45 ? 'rgba(156, 206, 72, 0.22)' : 'rgba(84, 126, 28, 0.24)';
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        // Fine leathery pores & micro-texture
+        for (let i = 0; i < 1600; i++) {
+          ctx.fillStyle = tr() > 0.5 ? 'rgba(182, 224, 96, 0.16)' : 'rgba(58, 92, 18, 0.20)';
+          ctx.fillRect(tr() * 256, tr() * 256, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const goblinSkinTex = makeGoblinSkinTexture();
+
       const goblinMats = {
-        skin: new THREE.MeshStandardMaterial({ color: 0x86be38, roughness: 0.62, metalness: 0.02 }),
-        skinDark: new THREE.MeshStandardMaterial({ color: 0x5c8222, roughness: 0.72 }),
-        earInner: new THREE.MeshStandardMaterial({ color: 0xe89a5e, roughness: 0.68 }),
-        nose: new THREE.MeshStandardMaterial({ color: 0xf49d46, roughness: 0.55 }),
-        brow: new THREE.MeshStandardMaterial({ color: 0x4b691c, roughness: 0.8 }),
-        eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }),
-        iris: new THREE.MeshStandardMaterial({ color: 0x3b8c2a, roughness: 0.2 }),
-        pupil: new THREE.MeshBasicMaterial({ color: 0x0f172a }),
-        mouthDark: new THREE.MeshBasicMaterial({ color: 0x2b0b0e }),
-        teeth: new THREE.MeshBasicMaterial({ color: 0xfefce8 }),
-        suspender: new THREE.MeshStandardMaterial({ color: 0xa81f24, roughness: 0.72 }),
-        buckle: new THREE.MeshStandardMaterial({ color: 0xa6744c, roughness: 0.65 }),
-        shorts: new THREE.MeshStandardMaterial({ color: 0x4b2f1d, roughness: 0.85 }),
-        boots: new THREE.MeshStandardMaterial({ color: 0x331f13, roughness: 0.82 }),
+        skin: new THREE.MeshStandardMaterial({
+          color: 0xa4d452,
+          map: goblinSkinTex,
+          bumpMap: goblinSkinTex,
+          bumpScale: 0.045,
+          roughness: 0.58,
+          metalness: 0.02
+        }),
+        skinDark: new THREE.MeshStandardMaterial({ color: 0x5c8422, map: goblinSkinTex, roughness: 0.72 }),
+        earInner: new THREE.MeshStandardMaterial({ color: 0xeb9b5e, roughness: 0.62 }),
+        nose: new THREE.MeshStandardMaterial({ color: 0xf59d45, bumpMap: goblinSkinTex, bumpScale: 0.02, roughness: 0.48 }),
+        brow: new THREE.MeshStandardMaterial({ color: 0x456318, roughness: 0.85 }),
+        eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.05 }),
+        iris: new THREE.MeshStandardMaterial({ color: 0x368c28, roughness: 0.15 }),
+        pupil: new THREE.MeshBasicMaterial({ color: 0x090d14 }),
+        mouthDark: new THREE.MeshBasicMaterial({ color: 0x26080b }),
+        tongue: new THREE.MeshStandardMaterial({ color: 0xb8333a, roughness: 0.5 }),
+        teeth: new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.35 }),
+        suspender: new THREE.MeshStandardMaterial({ color: 0xab1f24, map: pbrTextures.wood, bumpMap: pbrTextures.wood, bumpScale: 0.03, roughness: 0.74 }),
+        buckle: new THREE.MeshStandardMaterial({ color: 0xb07c50, roughness: 0.55, metalness: 0.12 }),
+        shorts: new THREE.MeshStandardMaterial({ color: 0x593923, map: pbrTextures.wood, bumpMap: pbrTextures.wood, bumpScale: 0.05, roughness: 0.86 }),
+        boots: new THREE.MeshStandardMaterial({ color: 0x3b2416, map: pbrTextures.rock, bumpMap: pbrTextures.rock, bumpScale: 0.06, roughness: 0.78 }),
         flash: new THREE.MeshBasicMaterial({ color: 0xffffff })
       };
 
-      // Shared Goblin Geometries (Zero per-spawn allocations for 60 FPS!)
+      // Sculpted Organic Head Geometry (pear-shaped cranium + cheekbones + strong goblin chin)
+      function createSculptedGoblinHeadGeo() {
+        const g = new THREE.SphereGeometry(0.37, 16, 14);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          // Slight boxy-flat forehead top, strong tapered chin at bottom, sculpted brow & cheeks
+          if (y > 0.18) {
+            y *= 0.94;
+            x *= 1.04;
+          }
+          if (y < -0.1) {
+            const chinT = Math.min(1, (-y - 0.1) / 0.28);
+            y -= chinT * 0.11;
+            x *= (1.0 - chinT * 0.24);
+            if (z > 0) z += chinT * 0.08;
+          }
+          // Cheekbone fullness
+          if (y > -0.12 && y < 0.08 && z > 0.08) {
+            x *= 1.07;
+          }
+          p.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+
+      // Sculpted Curved Pointed Goblin Ear Geometry
+      function createSculptedEarGeo() {
+        const g = new THREE.ConeGeometry(0.15, 0.52, 8, 3);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          const t = (y + 0.26) / 0.52;
+          z *= 0.42; // flatten ear front-to-back
+          x += Math.sin(t * 2.2) * 0.06; // subtle organic curve
+          p.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+
+      // Shared Sculpted Goblin Geometries (Zero per-spawn allocations -> 60 FPS!)
       const goblinGeos = {
-        torso: new THREE.CylinderGeometry(0.28, 0.31, 0.62, 10),
-        belly: new THREE.SphereGeometry(0.29, 10, 8),
-        shorts: new THREE.CylinderGeometry(0.32, 0.30, 0.34, 10),
-        legUpper: new THREE.CylinderGeometry(0.13, 0.11, 0.28, 8),
-        legLower: new THREE.CylinderGeometry(0.085, 0.075, 0.26, 8),
-        boot: new THREE.BoxGeometry(0.19, 0.14, 0.32),
-        arm: new THREE.CylinderGeometry(0.085, 0.07, 0.54, 8),
-        hand: new THREE.SphereGeometry(0.11, 8, 6),
-        suspender: new THREE.BoxGeometry(0.09, 0.62, 0.05),
-        buckle: new THREE.BoxGeometry(0.11, 0.14, 0.07),
-        head: new THREE.SphereGeometry(0.36, 12, 10),
-        jaw: new THREE.BoxGeometry(0.42, 0.24, 0.38),
-        ear: new THREE.ConeGeometry(0.15, 0.44, 6),
-        earInner: new THREE.ConeGeometry(0.09, 0.32, 5),
-        nose: new THREE.SphereGeometry(0.105, 8, 8),
-        brow: new THREE.BoxGeometry(0.20, 0.065, 0.08),
-        eye: new THREE.SphereGeometry(0.075, 8, 6),
-        iris: new THREE.SphereGeometry(0.042, 6, 6),
+        torso: new THREE.CylinderGeometry(0.27, 0.30, 0.58, 12),
+        chest: new THREE.SphereGeometry(0.28, 12, 8),
+        belly: new THREE.SphereGeometry(0.30, 12, 10),
+        shorts: new THREE.CylinderGeometry(0.32, 0.31, 0.33, 12),
+        cuff: new THREE.CylinderGeometry(0.145, 0.14, 0.08, 8),
+        legUpper: new THREE.CylinderGeometry(0.135, 0.115, 0.27, 10),
+        legLower: new THREE.CylinderGeometry(0.085, 0.072, 0.26, 8),
+        bootBody: new THREE.SphereGeometry(0.135, 10, 8),
+        bootToe: new THREE.ConeGeometry(0.09, 0.22, 7),
+        shoulder: new THREE.SphereGeometry(0.12, 8, 8),
+        upperArm: new THREE.CylinderGeometry(0.088, 0.078, 0.32, 8),
+        foreArm: new THREE.CylinderGeometry(0.078, 0.068, 0.28, 8),
+        hand: new THREE.SphereGeometry(0.095, 8, 8),
+        finger: new THREE.CylinderGeometry(0.022, 0.018, 0.11, 5),
+        suspender: new THREE.BoxGeometry(0.092, 0.62, 0.045),
+        buckle: new THREE.BoxGeometry(0.115, 0.145, 0.065),
+        head: createSculptedGoblinHeadGeo(),
+        ear: createSculptedEarGeo(),
+        earInner: new THREE.ConeGeometry(0.085, 0.34, 6),
+        nose: new THREE.SphereGeometry(0.11, 10, 8),
+        brow: new THREE.BoxGeometry(0.21, 0.068, 0.09),
+        eye: new THREE.SphereGeometry(0.076, 10, 8),
+        iris: new THREE.SphereGeometry(0.044, 8, 8),
         pupil: new THREE.SphereGeometry(0.022, 6, 6),
-        mouth: new THREE.BoxGeometry(0.28, 0.07, 0.06),
-        teeth: new THREE.BoxGeometry(0.24, 0.032, 0.065),
+        mouth: new THREE.BoxGeometry(0.29, 0.075, 0.06),
+        teeth: new THREE.BoxGeometry(0.25, 0.032, 0.068),
         hpBg: new THREE.PlaneGeometry(0.95, 0.11),
         hpFill: new THREE.PlaneGeometry(0.9, 0.075),
-        bolt: new THREE.SphereGeometry(0.14, 6, 6)
+        bolt: new THREE.SphereGeometry(0.15, 8, 6),
+        spark: new THREE.BoxGeometry(0.09, 0.09, 0.09)
       };
-      const sharedBoltMat = new THREE.MeshBasicMaterial({ color: 0xff5533 });
+      const sharedBoltMat = new THREE.MeshBasicMaterial({ color: 0xff5a2b });
       const sharedHpBgMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide });
       const sharedHpFillMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide });
 
+      // AAA OBJECT POOLS (Zero GC pauses during intense firefights!)
+      const projectilePool = [];
+      const particlePool = [];
+      const tracerPool = [];
+
+      function getPooledBolt() {
+        for (let i = 0; i < projectilePool.length; i++) {
+          if (!projectilePool[i].active) {
+            projectilePool[i].active = true;
+            projectilePool[i].mesh.visible = true;
+            return projectilePool[i];
+          }
+        }
+        const m = new THREE.Mesh(goblinGeos.bolt, sharedBoltMat);
+        gameGroup.add(m);
+        const item = { mesh: m, vel: new THREE.Vector3(), life: 0, active: true };
+        projectilePool.push(item);
+        return item;
+      }
+
+      const sparkMats = {
+        crit: new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
+        hit: new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
+        death: new THREE.MeshBasicMaterial({ color: 0xff6b35 }),
+        stone: new THREE.MeshBasicMaterial({ color: 0xcbd5e1 })
+      };
+
+      function getPooledParticle(matKey) {
+        const mat = sparkMats[matKey] || sparkMats.hit;
+        for (let i = 0; i < particlePool.length; i++) {
+          if (!particlePool[i].active) {
+            const p = particlePool[i];
+            p.active = true;
+            p.mesh.material = mat;
+            p.mesh.visible = true;
+            return p;
+          }
+        }
+        const m = new THREE.Mesh(goblinGeos.spark, mat);
+        gameGroup.add(m);
+        const item = { mesh: m, vel: new THREE.Vector3(), life: 0, active: true };
+        particlePool.push(item);
+        return item;
+      }
+
       const spawnPoints = [
-        // Main Island
         [-12.5, -6.0], [-14.0, 4.5], [-6.5, -11.5], [7.5, -11.5],
         [14.5, -7.5], [14.0, 5.5], [2.5, 9.5], [-9.5, 7.5],
-        // East Crystal Sanctum
         [29.5, -12.0], [33.5, -15.0],
-        // West Harbor Watchtower Island
         [-31.0, 4.5], [-36.5, 6.0],
-        // North Ancient Ruins Island
         [1.5, -28.5], [5.5, -33.5],
-        // South Outpost Island
         [-5.5, 28.5], [-9.0, 33.0],
-        // SE Beacon Islet
         [16.5, 23.5], [19.0, 26.5]
       ];
 
@@ -3475,145 +3635,167 @@
         const gy = getWalkableGroundY(gx, gz);
         group.position.set(gx, gy, gz);
 
-        // Torso & Pot Belly
+        // Muscular Torso + Pectorals + Rounded Goblin Belly
         const body = new THREE.Mesh(goblinGeos.torso, goblinMats.skin);
         body.position.y = 0.96;
         body.castShadow = true;
         group.add(body);
 
+        const chest = new THREE.Mesh(goblinGeos.chest, goblinMats.skin);
+        chest.position.set(0, 1.12, 0.04);
+        chest.scale.set(1.06, 0.72, 0.85);
+        group.add(chest);
+
         const belly = new THREE.Mesh(goblinGeos.belly, goblinMats.skin);
-        belly.position.set(0, 0.82, 0.07);
-        belly.scale.set(1.0, 0.85, 0.88);
+        belly.position.set(0, 0.82, 0.08);
+        belly.scale.set(1.0, 0.86, 0.92);
         group.add(belly);
 
-        // Dark Brown Shorts / Breeches
+        // Weathered Dark Brown Shorts / Breeches
         const shorts = new THREE.Mesh(goblinGeos.shorts, goblinMats.shorts);
         shorts.position.y = 0.56;
         shorts.castShadow = true;
         group.add(shorts);
 
-        // Red Suspenders & Tan Buckle Patches (front & back)
+        // Red Canvas Suspenders & Tan Leather Buckle Patches
         [-0.18, 0.18].forEach((sx) => {
           const strapF = new THREE.Mesh(goblinGeos.suspender, goblinMats.suspender);
-          strapF.position.set(sx, 0.99, 0.25);
+          strapF.position.set(sx, 0.99, 0.255);
           group.add(strapF);
 
           const strapB = new THREE.Mesh(goblinGeos.suspender, goblinMats.suspender);
-          strapB.position.set(sx, 0.99, -0.24);
+          strapB.position.set(sx, 0.99, -0.245);
           group.add(strapB);
 
           const buckle = new THREE.Mesh(goblinGeos.buckle, goblinMats.buckle);
-          buckle.position.set(sx, 0.72, 0.265);
+          buckle.position.set(sx, 0.72, 0.275);
           group.add(buckle);
         });
 
-        // Articulated Legs & Pointed Leather Shoes
+        // Articulated Legs with Rolled Breeches Cuffs & Curled-Toe Leather Boots
         function makeLeg(sideX) {
           const legPivot = new THREE.Group();
           legPivot.position.set(sideX, 0.52, 0);
           const upper = new THREE.Mesh(goblinGeos.legUpper, goblinMats.shorts);
           upper.position.y = -0.11;
           legPivot.add(upper);
+          const cuff = new THREE.Mesh(goblinGeos.cuff, goblinMats.boots);
+          cuff.position.y = -0.23;
+          legPivot.add(cuff);
           const lower = new THREE.Mesh(goblinGeos.legLower, goblinMats.skin);
-          lower.position.y = -0.32;
+          lower.position.y = -0.34;
           legPivot.add(lower);
-          const boot = new THREE.Mesh(goblinGeos.boot, goblinMats.boots);
-          boot.position.set(0, -0.46, 0.06);
+          const boot = new THREE.Mesh(goblinGeos.bootBody, goblinMats.boots);
+          boot.position.set(0, -0.45, 0.04);
+          boot.scale.set(0.95, 0.72, 1.35);
           boot.castShadow = true;
           legPivot.add(boot);
+          const toe = new THREE.Mesh(goblinGeos.bootToe, goblinMats.boots);
+          toe.position.set(0, -0.44, 0.20);
+          toe.rotation.x = 1.25;
+          legPivot.add(toe);
           group.add(legPivot);
           return legPivot;
         }
         const leftLeg = makeLeg(-0.16);
         const rightLeg = makeLeg(0.16);
 
-        // Articulated Muscular Green Arms & Hands
+        // Articulated Muscular Green Arms with Shoulders, Forearms & 3-Fingered Hands
         function makeArm(side) {
           const armPivot = new THREE.Group();
-          armPivot.position.set(side * 0.34, 1.18, 0);
-          const armMesh = new THREE.Mesh(goblinGeos.arm, goblinMats.skin);
-          armMesh.position.set(side * 0.14, -0.22, 0.04);
-          armMesh.rotation.z = side * 0.52;
-          armMesh.castShadow = true;
-          armPivot.add(armMesh);
+          armPivot.position.set(side * 0.33, 1.18, 0);
+          const sh = new THREE.Mesh(goblinGeos.shoulder, goblinMats.skin);
+          armPivot.add(sh);
+          const uArm = new THREE.Mesh(goblinGeos.upperArm, goblinMats.skin);
+          uArm.position.set(side * 0.11, -0.13, 0.03);
+          uArm.rotation.z = side * 0.62;
+          uArm.castShadow = true;
+          armPivot.add(uArm);
+          const fArm = new THREE.Mesh(goblinGeos.foreArm, goblinMats.skin);
+          fArm.position.set(side * 0.24, -0.32, 0.08);
+          fArm.rotation.z = side * 0.32;
+          fArm.rotation.x = -0.25;
+          armPivot.add(fArm);
           const hand = new THREE.Mesh(goblinGeos.hand, goblinMats.skin);
-          hand.position.set(side * 0.28, -0.46, 0.07);
+          hand.position.set(side * 0.29, -0.47, 0.12);
           armPivot.add(hand);
+          [-0.04, 0, 0.04].forEach((fo, fi) => {
+            const fing = new THREE.Mesh(goblinGeos.finger, goblinMats.skin);
+            fing.position.set(side * 0.29 + fo, -0.55, 0.14 + (fi === 1 ? 0.02 : 0));
+            fing.rotation.x = 0.25;
+            armPivot.add(fing);
+          });
           group.add(armPivot);
           return armPivot;
         }
         const leftArm = makeArm(-1);
         const rightArm = makeArm(1);
 
-        // Oversized Expressive Goblin Head Group (2x Headshot Hitbox!)
+        // Sculpted Expressive Goblin Head Group (2x Headshot Hitbox!)
         const headGroup = new THREE.Group();
-        headGroup.position.set(0, 1.56, 0.02);
+        headGroup.position.set(0, 1.58, 0.03);
         group.add(headGroup);
 
         const head = new THREE.Mesh(goblinGeos.head, goblinMats.skin);
-        head.scale.set(0.96, 1.08, 0.94);
         head.castShadow = true;
         headGroup.add(head);
 
-        const jaw = new THREE.Mesh(goblinGeos.jaw, goblinMats.skin);
-        jaw.position.set(0, -0.22, 0.05);
-        headGroup.add(jaw);
-
-        // Huge Outward Pointed Goblin Ears with Warm Peach Inner Ear
+        // Large Flared Sculpted Goblin Ears with Warm Peach Inner Concha
         [-1, 1].forEach((side) => {
           const ear = new THREE.Mesh(goblinGeos.ear, goblinMats.skin);
-          ear.position.set(side * 0.45, 0.04, -0.02);
-          ear.rotation.z = -side * 1.25;
-          ear.rotation.y = side * 0.25;
+          ear.position.set(side * 0.48, 0.05, -0.02);
+          ear.rotation.z = -side * 1.24;
+          ear.rotation.y = side * 0.22;
           headGroup.add(ear);
 
           const earIn = new THREE.Mesh(goblinGeos.earInner, goblinMats.earInner);
-          earIn.position.set(side * 0.44, 0.04, 0.05);
-          earIn.rotation.z = -side * 1.25;
+          earIn.position.set(side * 0.46, 0.05, 0.045);
+          earIn.rotation.z = -side * 1.24;
+          earIn.scale.set(1.0, 1.0, 0.4);
           headGroup.add(earIn);
         });
 
         // Bulbous Orange-Peach Nose
         const nose = new THREE.Mesh(goblinGeos.nose, goblinMats.nose);
-        nose.position.set(0, -0.04, 0.34);
-        nose.scale.set(1.15, 0.92, 1.1);
+        nose.position.set(0, -0.05, 0.36);
+        nose.scale.set(1.18, 0.92, 1.12);
         headGroup.add(nose);
 
-        // Furrowed Thick Olive Eyebrows & Expressive Eyes
+        // Thick Furrowed Olive Eyebrows & Glossy Green Eyes
         [-1, 1].forEach((side) => {
           const brow = new THREE.Mesh(goblinGeos.brow, goblinMats.brow);
-          brow.position.set(side * 0.14, 0.15, 0.30);
-          brow.rotation.z = side * 0.18;
+          brow.position.set(side * 0.145, 0.155, 0.32);
+          brow.rotation.z = side * 0.2;
           headGroup.add(brow);
 
           const eyeW = new THREE.Mesh(goblinGeos.eye, goblinMats.eyeWhite);
-          eyeW.position.set(side * 0.13, 0.06, 0.28);
+          eyeW.position.set(side * 0.135, 0.06, 0.30);
           headGroup.add(eyeW);
 
           const iris = new THREE.Mesh(goblinGeos.iris, goblinMats.iris);
-          iris.position.set(side * 0.13, 0.06, 0.34);
+          iris.position.set(side * 0.135, 0.06, 0.355);
           headGroup.add(iris);
 
           const pupil = new THREE.Mesh(goblinGeos.pupil, goblinMats.pupil);
-          pupil.position.set(side * 0.13, 0.06, 0.365);
+          pupil.position.set(side * 0.135, 0.06, 0.382);
           headGroup.add(pupil);
         });
 
-        // Mischievous Grinning Mouth with Teeth
+        // Wide Mischievous Grinning Mouth with Teeth & Tongue
         const mouth = new THREE.Mesh(goblinGeos.mouth, goblinMats.mouthDark);
-        mouth.position.set(0, -0.18, 0.28);
+        mouth.position.set(0, -0.20, 0.30);
         headGroup.add(mouth);
         const teeth = new THREE.Mesh(goblinGeos.teeth, goblinMats.teeth);
-        teeth.position.set(0, -0.165, 0.295);
+        teeth.position.set(0, -0.18, 0.315);
         headGroup.add(teeth);
 
         // Floating Health Bar above Goblin
         const hpBg = new THREE.Mesh(goblinGeos.hpBg, sharedHpBgMat);
-        hpBg.position.y = 2.28;
+        hpBg.position.y = 2.34;
         group.add(hpBg);
 
         const hpFill = new THREE.Mesh(goblinGeos.hpFill, sharedHpFillMat);
-        hpFill.position.set(0, 2.28, 0.01);
+        hpFill.position.set(0, 2.34, 0.01);
         group.add(hpFill);
 
         const maxHp = 60 + waveNum * 20;
@@ -3631,18 +3813,45 @@
           hpFill: hpFill,
           hp: maxHp,
           maxHp: maxHp,
-          speed: 2.7 + Math.min(2.2, waveNum * 0.25),
+          speed: 2.75 + Math.min(2.2, waveNum * 0.25),
           fireTimer: 1.2 + Math.random() * 1.6,
           bobPhase: Math.random() * Math.PI * 2,
-          hitFlash: 0
+          hitFlash: 0,
+          dying: false,
+          deathTimer: 0,
+          throwAnim: 0
         };
 
-        // Tag hitboxes cleanly
-        [body, belly, shorts].forEach((m) => { m.userData = { enemyRef: enemyObj, isHead: false }; });
+        [body, chest, belly, shorts].forEach((m) => { m.userData = { enemyRef: enemyObj, isHead: false }; });
         headGroup.children.forEach((m) => { m.userData = { enemyRef: enemyObj, isHead: true }; });
 
         gameGroup.add(group);
         enemies.push(enemyObj);
+      }
+
+      // Floating 3D-Projected Damage Number Popups (AAA Hit Feedback!)
+      function spawnDamageNumber(worldPos, amount, isHeadshot) {
+        const layer = document.getElementById('damage-numbers-layer');
+        if (!layer) return;
+        const proj = worldPos.clone().project(camera);
+        if (proj.z > 1) return;
+        const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+        const el = document.createElement('div');
+        el.textContent = isHeadshot ? ('-' + amount + ' CRIT!') : ('-' + amount);
+        el.className = isHeadshot
+          ? 'fixed font-extrabold font-mono text-sm text-rose-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]'
+          : 'fixed font-bold font-mono text-xs text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]';
+        el.style.left = sx + 'px';
+        el.style.top = sy + 'px';
+        el.style.transform = 'translate(-50%, -50%)';
+        el.style.transition = 'transform 0.55s ease-out, opacity 0.55s ease-out';
+        layer.appendChild(el);
+        requestAnimationFrame(() => {
+          el.style.transform = 'translate(-50%, -44px) scale(1.12)';
+          el.style.opacity = '0';
+        });
+        setTimeout(() => el.remove(), 580);
       }
 
             function showHudBanner(text) {
@@ -3679,19 +3888,44 @@
       }
 
       function spawnSparks(pos, colorHex, count) {
-        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-        const geo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+        const key = colorHex === 0xf43f5e ? 'crit' : (colorHex === 0xff6b35 ? 'death' : (colorHex === 0xcbd5e1 ? 'stone' : 'hit'));
         for (let i = 0; i < count; i++) {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.copy(pos);
-          const vel = new THREE.Vector3(
-            (Math.random() - 0.5) * 7,
-            Math.random() * 5 + 1.5,
-            (Math.random() - 0.5) * 7
-          );
-          gameGroup.add(m);
-          particles.push({ mesh: m, vel: vel, life: 0.35 + Math.random() * 0.2 });
+          const pt = getPooledParticle(key);
+          pt.mesh.position.copy(pos);
+          pt.mesh.scale.setScalar(1);
+          pt.vel.set((Math.random() - 0.5) * 7, Math.random() * 5 + 1.5, (Math.random() - 0.5) * 7);
+          pt.life = 0.35 + Math.random() * 0.2;
         }
+      }
+
+      // Dual-Weapon System (1: Marksman Rifle | 2: Rapid Carbine)
+      const WEAPONS = {
+        rifle: { name: 'Marksman Rifle', maxAmmo: 12, fireRate: 0.24, dmgBody: 45, dmgHead: 95, scopedMult: 1.25, spread: 0.010, recoil: 0.08, auto: false },
+        carbine: { name: 'Rapid Carbine', maxAmmo: 28, fireRate: 0.11, dmgBody: 26, dmgHead: 54, scopedMult: 1.1, spread: 0.022, recoil: 0.045, auto: true }
+      };
+      let currentWeaponKey = 'rifle';
+      let comboStreak = 0;
+      let comboTimer = 0;
+
+      function switchWeapon(key) {
+        if (currentWeaponKey === key) return;
+        currentWeaponKey = key;
+        const w = WEAPONS[key];
+        gameState.maxAmmo = w.maxAmmo;
+        gameState.ammo = w.maxAmmo;
+        gameState.reloading = false;
+        setScoped(false);
+        sfx.playReload();
+        const s1 = document.getElementById('wpn-slot-1');
+        const s2 = document.getElementById('wpn-slot-2');
+        if (s1 && s2) {
+          s1.className = key === 'rifle' ? 'px-1.5 py-0.5 rounded bg-sky-500/35 text-sky-200 text-[9px] font-bold' : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold';
+          s2.className = key === 'carbine' ? 'px-1.5 py-0.5 rounded bg-amber-500/35 text-amber-200 text-[9px] font-bold' : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold';
+        }
+        const ma = document.getElementById('hud-max-ammo');
+        if (ma) ma.textContent = '/ ' + w.maxAmmo;
+        showHudBanner(w.name.toUpperCase() + ' EQUIPPED');
+        updateShooterHUD();
       }
 
       function spawnTracer(fromPos, toPos) {
@@ -3722,7 +3956,7 @@
           : 'h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-150';
 
         document.getElementById('hud-ammo').textContent = gameState.ammo;
-        document.getElementById('hud-weapon-status').textContent = gameState.reloading ? 'RELOADING...' : (gameState.scoped ? '3.0x SCOPED' : 'Marksman Rifle');
+        document.getElementById('hud-weapon-status').textContent = gameState.reloading ? 'RELOADING...' : (gameState.scoped ? '3.0x SCOPED' : WEAPONS[currentWeaponKey].name);
       }
 
       function setScoped(val) {
@@ -3752,10 +3986,11 @@
           return;
         }
 
+        const wSpec = WEAPONS[currentWeaponKey];
         gameState.ammo--;
         gameState.shotsFired++;
-        gameState.fireCooldown = gameState.scoped ? 0.28 : 0.22;
-        gameState.recoil = gameState.scoped ? 0.045 : 0.085;
+        gameState.fireCooldown = gameState.scoped ? wSpec.fireRate * 1.15 : wSpec.fireRate;
+        gameState.recoil = gameState.scoped ? wSpec.recoil * 0.55 : wSpec.recoil;
         gameState.muzzleTimer = 0.055;
         muzzleFlashMesh.visible = !gameState.scoped;
         muzzleFlashMesh.rotation.z = Math.random() * Math.PI;
@@ -3783,32 +4018,41 @@
           const hit = hits[0];
           endPoint = hit.point.clone();
           const ud = hit.object.userData || {};
-          if (ud.enemyRef) {
+          if (ud.enemyRef && !ud.enemyRef.dying) {
             const en = ud.enemyRef;
             const isHead = !!ud.isHead;
-            const dmg = isHead ? (gameState.scoped ? 105 : 85) : (gameState.scoped ? 55 : 40);
+            const baseDmg = isHead ? wSpec.dmgHead : wSpec.dmgBody;
+            const dmg = Math.round(baseDmg * (gameState.scoped ? wSpec.scopedMult : 1.0));
             en.hp -= dmg;
             en.hitFlash = 0.12;
             gameState.shotsHit++;
             flashHitmarker(isHead);
             sfx.playHit(isHead);
             spawnSparks(hit.point, isHead ? 0xf43f5e : 0xfbbf24, isHead ? 10 : 6);
+            spawnDamageNumber(hit.point.clone().add(new THREE.Vector3(0, 0.25, 0)), dmg, isHead);
 
             if (en.hp <= 0) {
-              const idx = enemies.indexOf(en);
-              if (idx !== -1) enemies.splice(idx, 1);
-              spawnSparks(en.group.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xff6b35, 16);
-              if (Math.random() < 0.4) spawnPickup(en.group.position);
-              gameGroup.remove(en.group);
-              gameState.score += isHead ? 200 : 100;
+              en.dying = true;
+              en.deathTimer = 0.55;
+              en.hpBg.visible = false;
+              en.hpFill.visible = false;
+              spawnSparks(en.group.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xff6b35, 14);
+              if (Math.random() < 0.42) spawnPickup(en.group.position);
+              comboStreak++;
+              comboTimer = 4.2;
+              const mult = Math.min(4, 1 + Math.floor((comboStreak - 1) / 2));
+              const pts = (isHead ? 200 : 100) * mult;
+              gameState.score += pts;
               if (isHead) {
                 gameState.headshots++;
-                showHudBanner('HEADSHOT! +200');
+                showHudBanner('HEADSHOT! +' + pts + (mult > 1 ? ' (x' + mult + ')' : ''));
+              } else if (comboStreak >= 3) {
+                showHudBanner(comboStreak + 'x KILL STREAK! +' + pts);
               }
-              if (enemies.length === 0) {
-                gameState.wave++;
-                gameState.waveDelay = 2.4;
-                showHudBanner('WAVE CLEARED! NEXT WAVE INCOMING...');
+              const comboEl = document.getElementById('hud-combo');
+              if (comboEl && comboStreak >= 2) {
+                comboEl.textContent = 'STREAK x' + comboStreak + ' • ' + mult + 'x PTS';
+                comboEl.style.opacity = '1';
               }
             }
           } else {
@@ -3864,8 +4108,9 @@
         document.getElementById('shooter-hud').classList.remove('hidden');
         document.getElementById('crosshair-wrap').classList.toggle('hidden', gameState.scoped);
         updateShooterHUD();
+        applyTouchHudVisibility();
         try {
-          if (domEl.requestPointerLock) domEl.requestPointerLock();
+          if (!touchModeEnabled && domEl.requestPointerLock) domEl.requestPointerLock();
         } catch (_) {}
       }
 
@@ -3874,6 +4119,7 @@
         setScoped(false);
         document.getElementById('crosshair-wrap').classList.add('hidden');
         document.getElementById('shooter-overlay').classList.remove('hidden');
+        applyTouchHudVisibility();
 
         const badge = document.getElementById('overlay-badge');
         const title = document.getElementById('overlay-title');
@@ -3957,6 +4203,8 @@
         }
         keysDown.add(code);
         if (code === 'KeyR' && !gameState.paused) startReload();
+        if (code === 'Digit1' && !gameState.paused) switchWeapon('rifle');
+        if (code === 'Digit2' && !gameState.paused) switchWeapon('carbine');
         if (code === 'Escape' && gameState.active && !gameState.paused) pauseShooter(false);
       });
 
@@ -4023,6 +4271,138 @@
         document.getElementById('btn-mute-sfx').textContent = sfx.muted ? 'SFX: OFF' : 'SFX: ON';
       });
 
+      // AUTOMATIC MOBILE DEVICE DETECTION & MULTI-TOUCH FPS CONTROLS
+      const isMobileDetected = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      let touchModeEnabled = isMobileDetected;
+      const touchInput = { moveX: 0, moveY: 0, firing: false, joyId: null, lookId: null, lookX: 0, lookY: 0 };
+
+      function applyTouchHudVisibility() {
+        const mobEl = document.getElementById('mobile-touch-controls');
+        const btnT = document.getElementById('btn-toggle-touch');
+        const hintBar = document.getElementById('controls-hint-bar');
+        const showTouch = touchModeEnabled && appMode === 'shooter' && gameState.active && !gameState.paused;
+        if (mobEl) mobEl.classList.toggle('hidden', !showTouch);
+        if (btnT) btnT.textContent = touchModeEnabled ? 'Touch: ON' : 'Touch: OFF';
+        if (hintBar && touchModeEnabled && appMode === 'shooter') hintBar.classList.add('hidden');
+      }
+
+      document.getElementById('btn-toggle-touch').addEventListener('click', () => {
+        touchModeEnabled = !touchModeEnabled;
+        applyTouchHudVisibility();
+        showToast(touchModeEnabled ? 'Mobile Touch Controls Enabled' : 'Desktop Keyboard/Mouse Mode', 'info');
+      });
+
+      // Virtual Left Thumbstick
+      const joyBase = document.getElementById('touch-joy-base');
+      const joyKnob = document.getElementById('touch-joy-knob');
+      if (joyBase && joyKnob) {
+        const maxR = 44;
+        function updateJoy(touch) {
+          const rect = joyBase.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          let dx = touch.clientX - cx;
+          let dy = touch.clientY - cy;
+          const d = Math.hypot(dx, dy);
+          if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+          touchInput.moveX = dx / maxR;
+          touchInput.moveY = -dy / maxR;
+        }
+        joyBase.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (touchInput.joyId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            touchInput.joyId = t.identifier;
+            updateJoy(t);
+          }
+        }, { passive: false });
+        joyBase.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === touchInput.joyId) updateJoy(e.changedTouches[i]);
+          }
+        }, { passive: false });
+        const resetJoy = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === touchInput.joyId) {
+              touchInput.joyId = null;
+              touchInput.moveX = 0;
+              touchInput.moveY = 0;
+              joyKnob.style.transform = 'translate(0px, 0px)';
+            }
+          }
+        };
+        joyBase.addEventListener('touchend', resetJoy, { passive: false });
+        joyBase.addEventListener('touchcancel', resetJoy, { passive: false });
+      }
+
+      // Right-side Multi-Touch Look Pad
+      const lookZone = document.getElementById('touch-look-zone');
+      if (lookZone) {
+        lookZone.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (touchInput.lookId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            touchInput.lookId = t.identifier;
+            touchInput.lookX = t.clientX;
+            touchInput.lookY = t.clientY;
+          }
+        }, { passive: false });
+        lookZone.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          const sens = gameState.scoped ? 0.0020 : 0.0046;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === touchInput.lookId) {
+              const dx = t.clientX - touchInput.lookX;
+              const dy = t.clientY - touchInput.lookY;
+              touchInput.lookX = t.clientX;
+              touchInput.lookY = t.clientY;
+              gameState.yaw -= dx * sens;
+              gameState.pitch = Math.max(-1.25, Math.min(1.25, gameState.pitch - dy * sens));
+            }
+          }
+        }, { passive: false });
+        const endLook = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === touchInput.lookId) touchInput.lookId = null;
+          }
+        };
+        lookZone.addEventListener('touchend', endLook, { passive: false });
+        lookZone.addEventListener('touchcancel', endLook, { passive: false });
+      }
+
+      // Mobile Action Buttons (Fire, Scope Toggle, Jump, Reload, Switch Gun)
+      const tFire = document.getElementById('touch-btn-fire');
+      if (tFire) {
+        tFire.addEventListener('touchstart', (e) => { e.preventDefault(); touchInput.firing = true; shootWeapon(); }, { passive: false });
+        tFire.addEventListener('touchend', (e) => { e.preventDefault(); touchInput.firing = false; }, { passive: false });
+        tFire.addEventListener('touchcancel', () => { touchInput.firing = false; });
+      }
+      const tScope = document.getElementById('touch-btn-scope');
+      if (tScope) {
+        tScope.addEventListener('touchstart', (e) => { e.preventDefault(); setScoped(!gameState.scoped); }, { passive: false });
+      }
+      const tJump = document.getElementById('touch-btn-jump');
+      if (tJump) {
+        tJump.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (gameState.onGround) { gameState.playerVelY = 6.6; gameState.onGround = false; }
+        }, { passive: false });
+      }
+      const tRld = document.getElementById('touch-btn-reload');
+      if (tRld) {
+        tRld.addEventListener('touchstart', (e) => { e.preventDefault(); startReload(); }, { passive: false });
+      }
+      const tSw = document.getElementById('touch-btn-switch');
+      if (tSw) {
+        tSw.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          switchWeapon(currentWeaponKey === 'rifle' ? 'carbine' : 'rifle');
+        }, { passive: false });
+      }
+
       function updateShooterStep(dt) {
         if (appMode !== 'shooter') return;
 
@@ -4068,12 +4448,21 @@
           document.getElementById('damage-vignette').style.opacity = String(gameState.damageFlash);
         }
 
-        // Player Movement (WASD + Arrow Keys)
-        let moveF = 0, moveR = 0;
+        // Player Movement (WASD + Arrow Keys + Mobile Analog Thumbstick)
+        let moveF = touchInput.moveY, moveR = touchInput.moveX;
         if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) moveF += 1;
         if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) moveF -= 1;
         if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) moveR += 1;
         if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) moveR -= 1;
+        if (touchInput.firing && WEAPONS[currentWeaponKey].auto) shootWeapon();
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) {
+            comboStreak = 0;
+            const ce = document.getElementById('hud-combo');
+            if (ce) ce.style.opacity = '0';
+          }
+        }
 
         const isMoving = moveF !== 0 || moveR !== 0;
         const sprinting = (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight')) && !gameState.scoped;
@@ -4154,9 +4543,26 @@
           }
         }
 
-        // Update Enemies
-        for (let i = 0; i < enemies.length; i++) {
+        // Update Enemies (with Ragdoll Death Tumble, Throw Telegraph & Distance Animation LOD)
+        for (let i = enemies.length - 1; i >= 0; i--) {
           const en = enemies[i];
+          if (en.dying) {
+            en.deathTimer -= dt;
+            en.group.rotation.x -= dt * 3.2;
+            en.group.position.y -= dt * 0.65;
+            if (en.deathTimer <= 0) {
+              gameGroup.remove(en.group);
+              enemies.splice(i, 1);
+              updateShooterHUD();
+              if (enemies.length === 0) {
+                gameState.wave++;
+                gameState.waveDelay = 2.4;
+                showHudBanner('WAVE CLEARED! NEXT WAVE INCOMING...');
+              }
+            }
+            continue;
+          }
+
           const toPlayer = new THREE.Vector3().subVectors(gameState.playerPos, en.group.position);
           toPlayer.y = 0;
           const dist = toPlayer.length();
@@ -4164,11 +4570,9 @@
             toPlayer.divideScalar(dist);
             en.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
           }
-          // Face enemy healthbar toward camera
           en.hpBg.lookAt(camera.position);
           en.hpFill.lookAt(camera.position);
-          const hpFrac = Math.max(0.01, en.hp / en.maxHp);
-          en.hpFill.scale.x = hpFrac;
+          en.hpFill.scale.x = Math.max(0.01, en.hp / en.maxHp);
 
           if (en.hitFlash > 0) {
             en.hitFlash -= dt;
@@ -4183,41 +4587,47 @@
             if (isPositionWalkable(nx, nz)) {
               en.group.position.x = nx;
               en.group.position.z = nz;
+              // AAA Distance LOD: full limb kinematics within 38m, lightweight bob beyond
               const stride = Math.sin(elapsed * 9.5 + en.bobPhase);
-              en.group.position.y = getWalkableGroundY(nx, nz) + Math.abs(stride) * 0.12;
-              en.leftLeg.rotation.x = stride * 0.65;
-              en.rightLeg.rotation.x = -stride * 0.65;
-              en.leftArm.rotation.x = -stride * 0.55;
-              en.rightArm.rotation.x = stride * 0.55;
-              en.headGroup.rotation.z = stride * 0.08;
+              en.group.position.y = getWalkableGroundY(nx, nz) + Math.abs(stride) * 0.11;
+              if (dist < 38) {
+                en.leftLeg.rotation.x = stride * 0.65;
+                en.rightLeg.rotation.x = -stride * 0.65;
+                en.leftArm.rotation.x = -stride * 0.55;
+                en.rightArm.rotation.x = en.throwAnim > 0 ? -1.4 : stride * 0.55;
+                en.headGroup.rotation.z = stride * 0.07;
+              }
             }
           } else {
             en.leftLeg.rotation.x *= 0.85;
             en.rightLeg.rotation.x *= 0.85;
-            en.leftArm.rotation.x = Math.sin(elapsed * 4 + en.bobPhase) * 0.15;
-            en.rightArm.rotation.x = -Math.sin(elapsed * 4 + en.bobPhase) * 0.15;
+            en.leftArm.rotation.x = Math.sin(elapsed * 4 + en.bobPhase) * 0.14;
+            en.rightArm.rotation.x = en.throwAnim > 0 ? -1.5 : -Math.sin(elapsed * 4 + en.bobPhase) * 0.14;
           }
+          if (en.throwAnim > 0) en.throwAnim -= dt;
 
-          // Goblin throws fiery energy orb when within range
+          // Pooled Goblin Fiery Orb Throw
           en.fireTimer -= dt;
           if (en.fireTimer <= 0 && dist < 44) {
             en.fireTimer = Math.max(1.1, 2.5 - gameState.wave * 0.12) + Math.random() * 0.8;
-            const bolt = new THREE.Mesh(goblinGeos.bolt, sharedBoltMat);
+            en.throwAnim = 0.25;
+            const bolt = getPooledBolt();
             const startPos = en.group.position.clone().add(new THREE.Vector3(0, 1.45, 0));
-            bolt.position.copy(startPos);
+            bolt.mesh.position.copy(startPos);
             const dir = new THREE.Vector3().subVectors(gameState.playerPos, startPos).normalize();
             dir.x += (Math.random() - 0.5) * 0.07;
             dir.y += (Math.random() - 0.5) * 0.05;
             dir.z += (Math.random() - 0.5) * 0.07;
             dir.normalize();
-            gameGroup.add(bolt);
-            projectiles.push({ mesh: bolt, vel: dir.multiplyScalar(14.5), life: 3.0 });
+            bolt.vel.copy(dir).multiplyScalar(14.5);
+            bolt.life = 3.0;
           }
         }
 
-        // Update Enemy Projectiles
-        for (let i = projectiles.length - 1; i >= 0; i--) {
-          const p = projectiles[i];
+                // Update Pooled Enemy Projectiles (Zero GC!)
+        for (let i = 0; i < projectilePool.length; i++) {
+          const p = projectilePool[i];
+          if (!p.active) continue;
           p.life -= dt;
           p.mesh.position.addScaledVector(p.vel, dt);
           let hitCover = false;
@@ -4229,9 +4639,9 @@
             }
           }
           if (hitCover) {
-            spawnSparks(p.mesh.position, 0xff6b6b, 4);
-            gameGroup.remove(p.mesh);
-            projectiles.splice(i, 1);
+            spawnSparks(p.mesh.position, 0xff6b35, 4);
+            p.active = false;
+            p.mesh.visible = false;
             continue;
           }
           if (p.mesh.position.distanceTo(gameState.playerPos) < 0.85) {
@@ -4239,8 +4649,8 @@
             gameState.damageFlash = 0.72;
             sfx.playPlayerHit();
             updateShooterHUD();
-            gameGroup.remove(p.mesh);
-            projectiles.splice(i, 1);
+            p.active = false;
+            p.mesh.visible = false;
             if (gameState.hp <= 0) {
               pauseShooter(true);
               return;
@@ -4248,33 +4658,35 @@
             continue;
           }
           if (p.life <= 0) {
-            gameGroup.remove(p.mesh);
-            projectiles.splice(i, 1);
+            p.active = false;
+            p.mesh.visible = false;
           }
         }
 
-        // Update Tracers & Sparks
+        // Update Tracers & Pooled Sparks (Zero GC!)
         for (let i = tracers.length - 1; i >= 0; i--) {
           tracers[i].life -= dt;
           tracers[i].line.material.opacity = Math.max(0, tracers[i].life / 0.09);
           if (tracers[i].life <= 0) {
             gameGroup.remove(tracers[i].line);
+            tracers[i].line.geometry.dispose();
             tracers.splice(i, 1);
           }
         }
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i];
+        for (let i = 0; i < particlePool.length; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) continue;
           pt.life -= dt;
           pt.vel.y -= 14 * dt;
           pt.mesh.position.addScaledVector(pt.vel, dt);
           pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 2.2));
           if (pt.life <= 0) {
-            gameGroup.remove(pt.mesh);
-            particles.splice(i, 1);
+            pt.active = false;
+            pt.mesh.visible = false;
           }
         }
 
-        // Update Pickups
+                // Update Pickups
         for (let i = pickups.length - 1; i >= 0; i--) {
           const pk = pickups[i];
           pk.life -= dt;
@@ -4322,6 +4734,14 @@
         fpsAccum += rawDt;
         if (fpsAccum >= 0.5) {
           const fps = Math.round(fpsFrames / fpsAccum);
+          // AAA Adaptive Resolution Scaler (keeps 30-60+ FPS smooth on mobile & laptops!)
+          const curPR = renderer.getPixelRatio();
+          const maxPR = Math.min(window.devicePixelRatio || 1, isMobileDetected ? 1.25 : 1.5);
+          if (fps < 32 && curPR > 0.75) {
+            renderer.setPixelRatio(Math.max(0.75, curPR - 0.15));
+          } else if (fps > 52 && curPR < maxPR) {
+            renderer.setPixelRatio(Math.min(maxPR, curPR + 0.1));
+          }
           if (fpsBadgeEl) {
             fpsBadgeEl.textContent = fps + ' FPS';
             fpsBadgeEl.className = fps >= 30
