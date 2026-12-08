@@ -281,7 +281,7 @@
     </div>
 
     <!-- Top-Center Wave & Score -->
-    <div class="fixed top-3 left-1/2 -translate-x-1/2 glass-panel rounded-2xl px-4 py-2 flex items-center gap-4 text-xs">
+    <div class="fixed top-16 sm:top-3 left-1/2 -translate-x-1/2 glass-panel rounded-2xl px-4 py-2 flex items-center gap-4 text-xs">
       <div class="text-center">
         <div class="text-[10px] uppercase tracking-wider text-slate-400">Wave</div>
         <div id="hud-wave" class="text-base font-bold text-amber-300 font-mono">1</div>
@@ -723,38 +723,55 @@
         cv.height = 256;
         const ctx = cv.getContext('2d');
         ctx.clearRect(0, 0, 256, 256);
-        const tr = mulberry32(88421);
+        const tr = mulberry32(99412);
 
-        // Central woody twig & side shoots
-        ctx.strokeStyle = '#3b281a';
+        // Soft dense dark evergreen under-silhouette so boughs look thick & never spindly
+        const clusterPts = [
+          [128, 200, 44], [88, 172, 42], [168, 172, 42],
+          [72, 134, 40],  [128, 136, 48], [184, 134, 40],
+          [86, 94, 36],   [128, 92, 42],  [170, 94, 36],
+          [104, 58, 28],  [152, 58, 28],  [128, 42, 26]
+        ];
+        clusterPts.forEach((pt) => {
+          const g = ctx.createRadialGradient(pt[0], pt[1], 4, pt[0], pt[1], pt[2]);
+          g.addColorStop(0, 'rgba(30, 56, 22, 0.96)');
+          g.addColorStop(0.7, 'rgba(40, 70, 27, 0.85)');
+          g.addColorStop(1, 'rgba(40, 70, 27, 0.0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], pt[2], 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Woody central branch & side shoots
+        ctx.strokeStyle = '#3b2618';
         ctx.lineCap = 'round';
-        ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(128, 250); ctx.lineTo(128, 26); ctx.stroke();
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(128, 248); ctx.lineTo(128, 36); ctx.stroke();
 
         const branches = [
-          [128, 215, 36, 155], [128, 215, 220, 155],
-          [128, 170, 26, 108], [128, 170, 230, 108],
-          [128, 125, 42, 68],  [128, 125, 214, 68],
-          [128, 82, 68, 34],   [128, 82, 188, 34],
-          [128, 52, 128, 10]
+          [128, 212, 34, 152], [128, 212, 222, 152],
+          [128, 168, 28, 108], [128, 168, 228, 108],
+          [128, 126, 44, 70],  [128, 126, 212, 70],
+          [128, 84, 72, 38],   [128, 84, 184, 38]
         ];
 
-        function drawNeedlesAlong(x1, y1, x2, y2, count, lenScale) {
+        function drawNeedles(x1, y1, x2, y2, count) {
           const dx = x2 - x1, dy = y2 - y1;
           const ang = Math.atan2(dy, dx);
           for (let i = 0; i < count; i++) {
             const t = i / count;
             const bx = x1 + dx * t;
             const by = y1 + dy * t;
-            const taper = 1.0 - t * 0.45;
+            const taper = 1.0 - t * 0.35;
             [-1, 1].forEach((side) => {
-              const na = ang + side * (0.52 + tr() * 0.45);
-              const nl = (16 + tr() * 18) * lenScale * taper;
-              const shade = tr();
-              if (shade < 0.32) ctx.strokeStyle = '#1f3616';
-              else if (shade < 0.72) ctx.strokeStyle = '#2f4f1f';
-              else ctx.strokeStyle = '#4c732c';
-              ctx.lineWidth = 2.4 + tr() * 1.6;
+              const na = ang + side * (0.45 + tr() * 0.52);
+              const nl = (18 + tr() * 18) * taper;
+              const r = tr();
+              if (r < 0.3) ctx.strokeStyle = '#1b3314';
+              else if (r < 0.72) ctx.strokeStyle = '#2e5220';
+              else ctx.strokeStyle = '#4f7a30';
+              ctx.lineWidth = 2.6 + tr() * 1.8;
               ctx.beginPath();
               ctx.moveTo(bx, by);
               ctx.lineTo(bx + Math.cos(na) * nl, by + Math.sin(na) * nl);
@@ -763,21 +780,17 @@
           }
         }
 
-        // Draw woody sub-branches then dense pine needle sprays
         branches.forEach((b) => {
-          ctx.strokeStyle = '#452f1e';
-          ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[2], b[3]); ctx.stroke();
-          drawNeedlesAlong(b[0], b[1], b[2], b[3], 26, 0.95);
+          drawNeedles(b[0], b[1], b[2], b[3], 30);
         });
-        drawNeedlesAlong(128, 240, 128, 16, 46, 1.05);
+        drawNeedles(128, 236, 128, 20, 48);
 
         const tex = new THREE.CanvasTexture(cv);
         tex.encoding = THREE.sRGBEncoding;
         return tex;
       }
 
-      function makeGrassTuftTexture() {
+            function makeGrassTuftTexture() {
         const cv = document.createElement('canvas');
         cv.width = 128;
         cv.height = 128;
@@ -1258,7 +1271,7 @@
           const mainBridgeLandings = [[-18.8, 2.2], [17.2, -9.2], [1.8, -14.8], [-2.8, 14.4], [11.4, 12.2]];
           let blocksBridge = false;
           for (let bIdx = 0; bIdx < mainBridgeLandings.length; bIdx++) {
-            if (Math.hypot(x - mainBridgeLandings[bIdx][0], z - mainBridgeLandings[bIdx][1]) < 3.4) {
+            if (Math.hypot(x - mainBridgeLandings[bIdx][0], z - mainBridgeLandings[bIdx][1]) < 4.6) {
               blocksBridge = true;
               break;
             }
@@ -1524,7 +1537,7 @@
         addCollider('COL_Walkable_PondBridge', 'walkable', new THREE.BoxGeometry(4.7, 0.35, 2.15), new THREE.Vector3(7.6, 0.35, 1.0), -pondAngle + Math.PI / 2);
       }
 
-      // 8E. REALISTIC HIGH-PERFORMANCE SKINNED PINE TREE (ALPHA BOUGH CARDS + BARK TRUNK + 2-BONE RIG)
+      // 8E. REALISTIC HIGH-PERFORMANCE SKINNED PINE TREE (VOLUMETRIC + ALPHA BOUGHS + PROPER BIND POSE)
       let treeCounter = 0;
       function buildSkinnedPineTree(x, z, scale, yOffset) {
         treeCounter++;
@@ -1539,21 +1552,23 @@
 
         const topBone = new THREE.Bone();
         topBone.name = 'Tree_' + idStr + '_Top';
-        topBone.position.set(0, 2.6 * scale, 0);
+        topBone.position.set(0, 2.5 * scale, 0);
         baseBone.add(topBone);
 
+        // CRITICAL FIX: Update bone world matrices BEFORE creating THREE.Skeleton
+        // so boneInverses accurately cancel out (x, baseY, z) and canopies stay locked to trunks!
+        rootBone.updateMatrixWorld(true);
         const skeleton = new THREE.Skeleton([baseBone, topBone]);
 
-        // Realistic Tapered Bark Trunk with Root Flare (1 low-poly draw call)
-        const trunkH = 4.15 * scale;
-        const trunkGeo = new THREE.CylinderGeometry(0.06 * scale, 0.30 * scale, trunkH, 7, 3);
+        // Natural Tapered Bark Trunk (never sticks out above canopy!)
+        const trunkH = 3.55 * scale;
+        const trunkGeo = new THREE.CylinderGeometry(0.05 * scale, 0.22 * scale, trunkH, 7, 3);
         const tp = trunkGeo.attributes.position;
         for (let i = 0; i < tp.count; i++) {
           const ty = tp.getY(i) + trunkH * 0.5;
           const frac = ty / trunkH;
-          // Slight natural organic trunk lean & root flare at bottom
-          const flare = frac < 0.18 ? (1.0 + (0.18 - frac) * 2.2) : 1.0;
-          const bendX = Math.sin(frac * 2.1 + treeCounter) * 0.11 * scale * frac;
+          const flare = frac < 0.16 ? (1.0 + (0.16 - frac) * 1.45) : 1.0;
+          const bendX = Math.sin(frac * 1.8 + treeCounter) * 0.06 * scale * frac;
           tp.setXYZ(i, tp.getX(i) * flare + bendX, tp.getY(i), tp.getZ(i) * flare);
         }
         trunkGeo.computeVertexNormals();
@@ -1565,20 +1580,23 @@
         trunkMesh.userData = { displayType: 'Realistic Pine Trunk (Rigged)', boneLink: baseBone.name };
         visualGroup.add(trunkMesh);
 
-        // Realistic Canopy: 20 overlapping angled, drooping pine bough foliage cards merged into 1 SkinnedMesh
+        // Realistic Lush Volumetric Pine Canopy:
+        // Overlapping dense drooping conifer bough fronds arranged in natural tiered whorls
         const posArr = [];
         const normArr = [];
         const uvArr = [];
         const skinIdxArr = [];
         const skinWgtArr = [];
-        const maxH = 5.1 * scale;
+        const maxH = 4.9 * scale;
 
         const whorls = [
-          { y: 1.55, count: 5, len: 1.95, wid: 1.55, droop: 0.42 },
-          { y: 2.35, count: 5, len: 1.65, wid: 1.38, droop: 0.35 },
-          { y: 3.15, count: 4, len: 1.32, wid: 1.15, droop: 0.28 },
-          { y: 3.88, count: 4, len: 0.96, wid: 0.88, droop: 0.22 },
-          { y: 4.55, count: 2, len: 0.72, wid: 0.72, droop: 0.05 }
+          { y: 1.15, count: 6, len: 1.85, wid: 1.65, tilt: 1.18 },
+          { y: 1.78, count: 6, len: 1.65, wid: 1.50, tilt: 1.12 },
+          { y: 2.38, count: 5, len: 1.42, wid: 1.32, tilt: 1.05 },
+          { y: 2.95, count: 5, len: 1.18, wid: 1.12, tilt: 0.96 },
+          { y: 3.48, count: 4, len: 0.92, wid: 0.90, tilt: 0.84 },
+          { y: 3.95, count: 3, len: 0.72, wid: 0.72, tilt: 0.52 },
+          { y: 4.30, count: 2, len: 0.62, wid: 0.56, tilt: 0.12 }
         ];
 
         const m4 = new THREE.Matrix4();
@@ -1589,26 +1607,31 @@
 
         whorls.forEach((wh, wIdx) => {
           for (let b = 0; b < wh.count; b++) {
-            const yaw = (b / wh.count) * Math.PI * 2 + wIdx * 0.78 + randRange(-0.22, 0.22);
-            const bLen = wh.len * scale * randRange(0.9, 1.12);
-            const bWid = wh.wid * scale * randRange(0.9, 1.12);
-            const card = new THREE.PlaneGeometry(bWid, bLen, 1, 2).toNonIndexed();
-            // Pivot at base of bough & gently arch downward like real pine limbs
+            const yaw = (b / wh.count) * Math.PI * 2 + wIdx * 0.63 + randRange(-0.18, 0.18);
+            const bLen = wh.len * scale * randRange(0.92, 1.1);
+            const bWid = wh.wid * scale * randRange(0.92, 1.1);
+            // Slightly arched V-cupped bough card so it has true 3D thickness from side angles!
+            const card = new THREE.PlaneGeometry(bWid, bLen, 2, 2).toNonIndexed();
             const cp = card.attributes.position;
             for (let vi = 0; vi < cp.count; vi++) {
               const cx = cp.getX(vi);
               const cy = cp.getY(vi) + bLen * 0.5;
               const t = cy / bLen;
-              const archZ = -t * t * 0.38 * bLen;
+              const edgeAbs = Math.abs(cx) / (bWid * 0.5);
+              // Graceful downward bough droop + V-cup for 3D volume
+              const archZ = -t * t * 0.34 * bLen - edgeAbs * 0.18 * bWid;
               cp.setXYZ(vi, cx, cy, archZ);
             }
             card.computeVertexNormals();
 
-            // Tilt outward from trunk (crown cards stand upright)
-            const tiltX = wIdx === whorls.length - 1 ? 0.14 : (1.02 + wh.droop + randRange(-0.1, 0.1));
-            euler.set(tiltX, yaw, randRange(-0.18, 0.18), 'YXZ');
+            const tiltX = wh.tilt + randRange(-0.08, 0.08);
+            euler.set(tiltX, yaw, randRange(-0.12, 0.12), 'YXZ');
             q.setFromEuler(euler);
-            m4.compose(new THREE.Vector3(0, wh.y * scale + randRange(-0.1, 0.1), 0), q, new THREE.Vector3(1, 1, 1));
+            // Slightly inset into trunk so zero gaps ever appear
+            const inset = wIdx === whorls.length - 1 ? 0 : -0.06 * scale;
+            const px = Math.sin(yaw) * inset;
+            const pz = Math.cos(yaw) * inset;
+            m4.compose(new THREE.Vector3(px, wh.y * scale + randRange(-0.06, 0.06), pz), q, new THREE.Vector3(1, 1, 1));
 
             const pAttr = card.attributes.position;
             const nAttr = card.attributes.normal;
@@ -1641,7 +1664,6 @@
         skinnedFoliage.position.set(x, baseY, z);
         skinnedFoliage.castShadow = true;
         skinnedFoliage.receiveShadow = true;
-        rootBone.updateMatrixWorld(true);
         skinnedFoliage.updateMatrixWorld(true);
         skinnedFoliage.bind(skeleton, skinnedFoliage.matrixWorld);
         skinnedFoliage.userData = { displayType: 'Realistic Rigged Pine', boneLink: topBone.name };
@@ -1652,14 +1674,14 @@
           baseBone: baseBone,
           topBone: topBone,
           phase: randRange(0, Math.PI * 2),
-          amp: randRange(0.025, 0.048)
+          amp: randRange(0.02, 0.04)
         });
 
         // Trunk Collider
         addCollider(
           'UCX_Tree_' + idStr,
           'solid',
-          new THREE.CylinderGeometry(0.4 * scale, 0.5 * scale, 3.0 * scale, 8),
+          new THREE.CylinderGeometry(0.35 * scale, 0.45 * scale, 3.0 * scale, 8),
           new THREE.Vector3(x, baseY + 1.5 * scale, z),
           0
         );
@@ -1995,7 +2017,7 @@
           // Skip rocks right in front of bridge landings
           let nearBridge = false;
           for (let g = 0; g < bridgeGaps.length; g++) {
-            if (Math.hypot(rPosX - bridgeGaps[g][0], rPosZ - bridgeGaps[g][1]) < 3.4) {
+            if (Math.hypot(rPosX - bridgeGaps[g][0], rPosZ - bridgeGaps[g][1]) < 4.8) {
               nearBridge = true;
               break;
             }
@@ -2017,7 +2039,7 @@
 
       function buildWestPier() {
         // Extended West Causeway Bridge connecting Main Island to West Harbor Watchtower Island
-        buildConnectingBridge('West_Harbor_Bridge', -18.8, 2.2, -25.0, 3.4, 2.6);
+        buildConnectingBridge('West_Harbor_Bridge', -16.5, 2.0, -25.8, 3.6, 3.0);
 
         const wx = -33.5, wz = 4.2;
         buildSatelliteIslandBase('West_Harbor_Island', wx, wz, 10.2, 9.6, 22, [[-25.0, 3.4]]);
@@ -2059,7 +2081,7 @@
 
       function buildEastBridgeAndMiniIsland() {
         // Extended NE Bridge connecting Main Island to enlarged East Crystal Sanctum
-        buildConnectingBridge('East_Sanctum_Bridge', 17.2, -9.2, 24.4, -11.6, 2.5);
+        buildConnectingBridge('East_Sanctum_Bridge', 15.2, -8.5, 25.5, -11.9, 3.0);
 
         const mx = 31.5, mz = -13.5;
         buildSatelliteIslandBase('East_Crystal_Sanctum', mx, mz, 8.8, 8.2, 18, [[24.4, -11.6]]);
@@ -2079,7 +2101,7 @@
         });
 
         // NORTH ANCIENT RUINS ISLAND + NORTH BRIDGE
-        buildConnectingBridge('North_Ruins_Bridge', 1.8, -14.8, 2.4, -22.2, 2.6);
+        buildConnectingBridge('North_Ruins_Bridge', 1.8, -12.8, 2.5, -23.4, 3.0);
         const nx = 2.5, nz = -31.5;
         buildSatelliteIslandBase('North_Ruins_Island', nx, nz, 10.8, 10.0, 22, [[2.4, -22.2]]);
 
@@ -2113,7 +2135,7 @@
         });
 
         // SOUTH OUTPOST ISLAND + SOUTH CAUSEWAY BRIDGE
-        buildConnectingBridge('South_Outpost_Bridge', -2.8, 14.4, -5.0, 21.8, 2.6);
+        buildConnectingBridge('South_Outpost_Bridge', -2.4, 12.4, -5.4, 23.0, 3.0);
         const sx = -6.5, sz = 30.5;
         buildSatelliteIslandBase('South_Outpost_Island', sx, sz, 10.0, 9.5, 22, [[-5.0, 21.8], [2.4, 28.4]]);
 
@@ -2127,8 +2149,8 @@
         });
 
         // SOUTHEAST BEACON ISLET + TWO BRIDGES (CREATING A FULL TACTICAL LOOP!)
-        buildConnectingBridge('SE_Main_Bridge', 11.4, 12.2, 14.8, 18.2, 2.4);
-        buildConnectingBridge('SE_South_Loop_Bridge', 2.4, 28.4, 11.2, 25.8, 2.4);
+        buildConnectingBridge('SE_Main_Bridge', 10.2, 10.5, 15.6, 19.6, 2.9);
+        buildConnectingBridge('SE_South_Loop_Bridge', 1.2, 28.8, 12.6, 25.4, 2.9);
         const bx = 17.5, bz = 24.5;
         buildSatelliteIslandBase('SE_Beacon_Islet', bx, bz, 7.6, 7.2, 16, [[14.8, 18.2], [11.2, 25.8]]);
 
@@ -2199,16 +2221,22 @@
           [-5.2, 2.3], [-4.2, 9.6], [-2.5, 9.2], [1.4, 2.1], [4.5, -3.9],
           [12.5, -2.5], [14.8, 9.2], [16.5, -4.2], [-14.0, -5.5]
         ];
+        const shrubMat = new THREE.MeshStandardMaterial({
+          color: 0x8ca858,
+          map: pbrTextures.pineBough,
+          alphaTest: 0.42,
+          side: THREE.DoubleSide,
+          roughness: 0.9
+        });
         bushCoords.forEach((pt, idx) => {
           const bg = new THREE.Group();
-          bg.name = 'Bush_Tuft_' + (idx + 1);
-          bg.position.set(pt[0], 0.05, pt[1]);
+          bg.name = 'Bush_Shrub_' + (idx + 1);
+          bg.position.set(pt[0], 0.04, pt[1]);
           for (let k = 0; k < 4; k++) {
-            const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 5), materials.bush);
-            leaf.position.set(randRange(-0.22, 0.22), 0.25, randRange(-0.22, 0.22));
-            leaf.rotation.set(randRange(-0.45, 0.45), k * 1.4, randRange(-0.45, 0.45));
-            leaf.castShadow = true;
-            bg.add(leaf);
+            const frond = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.85), shrubMat);
+            frond.position.set(0, 0.34, 0);
+            frond.rotation.set(0.32, (k / 4) * Math.PI * 2, 0);
+            bg.add(frond);
           }
           visualGroup.add(bg);
         });
@@ -3318,7 +3346,7 @@
       // Ground height helper across all 6 connected islands & 6 bridges
       function getWalkableGroundY(x, z) {
         for (let i = 0; i < walkableBridges.length; i++) {
-          const res = pointOnBridge(x, z, walkableBridges[i], 0.7);
+          const res = pointOnBridge(x, z, walkableBridges[i], 2.2);
           if (res.hit) return res.y;
         }
         // Pond Bridge check on main island
@@ -3344,7 +3372,7 @@
           if (Math.hypot((x - isl.x) / isl.rx, (z - isl.z) / isl.rz) <= 1.0) return true;
         }
         for (let i = 0; i < walkableBridges.length; i++) {
-          if (pointOnBridge(x, z, walkableBridges[i], 1.1).hit) return true;
+          if (pointOnBridge(x, z, walkableBridges[i], 2.5).hit) return true;
         }
         return false;
       }
